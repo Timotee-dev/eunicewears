@@ -367,6 +367,38 @@ class OrderAlertsView(APIView):
         return Response({"emails": ", ".join(emails), "sending_to": recipients()})
 
 
+class PayoutAccountSerializer(serializers.Serializer):
+    subaccount = serializers.CharField(allow_blank=True, max_length=60)
+
+    def validate_subaccount(self, value: str) -> str:
+        value = value.strip()
+        if value and not (value.startswith("ACCT_") and value[5:].isalnum()):
+            raise serializers.ValidationError("A Paystack subaccount code looks like ACCT_xxxxxxxxxx.")
+        return value
+
+
+class PayoutAccountView(APIView):
+    """Which Paystack subaccount (for example an OPay account) receives the money. Blank means the main account."""
+
+    def get_permissions(self):
+        return [IsStaff()] if self.request.method == "GET" else [IsAdmin()]
+
+    def get(self, request) -> Response:
+        from apps.orders.payments.paystack import payout_subaccount
+
+        return Response({"subaccount": payout_subaccount()})
+
+    def put(self, request) -> Response:
+        from apps.orders.payments.paystack import PAYOUT_KEY
+
+        data = PayoutAccountSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        code = data.validated_data["subaccount"]
+        setting, _ = SiteSetting.objects.update_or_create(key=PAYOUT_KEY, defaults={"value": {"subaccount": code}})
+        audit.record("payout_account.updated", request=request, obj=setting, changes={"subaccount": code})
+        return Response({"subaccount": code})
+
+
 class FeesSerializer(serializers.Serializer):
     service_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=20)
     customer_pays_paystack = serializers.BooleanField(required=False)

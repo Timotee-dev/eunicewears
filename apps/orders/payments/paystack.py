@@ -8,6 +8,15 @@ from django.conf import settings
 from .base import InitResult, InvalidWebhook, PaymentProvider, ProviderError, VerifyResult
 
 API = "https://api.paystack.co"
+PAYOUT_KEY = "payout-account"
+
+
+def payout_subaccount() -> str:
+    """The Paystack subaccount (ACCT_...) that receives the money, set in Dashboard > Settings. Blank = main account."""
+    from apps.core.models import SiteSetting
+
+    stored = SiteSetting.objects.filter(key=PAYOUT_KEY).values_list("value", flat=True).first() or {}
+    return str(stored.get("subaccount") or getattr(settings, "PAYSTACK_SUBACCOUNT", "") or "").strip()
 
 
 class PaystackProvider(PaymentProvider):
@@ -31,10 +40,16 @@ class PaystackProvider(PaymentProvider):
         return payload["data"]
 
     def initialize(self, *, reference, amount, currency, email, callback_url, metadata) -> InitResult:
-        data = self._call("POST", "/transaction/initialize", json={
+        body = {
             "reference": reference, "amount": amount, "currency": currency, "email": email,
             "callback_url": callback_url, "metadata": metadata,
-        })
+        }
+        subaccount = payout_subaccount()
+        if subaccount:
+            # The subaccount (e.g. an OPay account) receives the money and carries the Paystack fee,
+            # which the customer already pays through the checkout gross-up.
+            body.update(subaccount=subaccount, bearer="subaccount")
+        data = self._call("POST", "/transaction/initialize", json=body)
         return InitResult(authorization_url=data["authorization_url"])
 
     def verify(self, reference: str) -> VerifyResult:

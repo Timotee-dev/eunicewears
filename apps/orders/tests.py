@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from rest_framework.test import APITestCase
 
 from apps.accounts.models import Address, Role, User
@@ -298,3 +298,23 @@ class NewOrderAlertTests(CheckoutTests):
 
 for _name in [n for n in vars(CheckoutTests) if n.startswith("test_")]:
     setattr(NewOrderAlertTests, _name, None)
+
+
+class PayoutSubaccountTests(TestCase):
+    def test_subaccount_sent_to_paystack(self):
+        from unittest import mock
+
+        from apps.core.models import SiteSetting
+        from apps.orders.payments.paystack import PAYOUT_KEY, PaystackProvider
+
+        with override_settings(PAYSTACK_SECRET_KEY="sk_test_x"):
+            provider = PaystackProvider()
+            args = dict(reference="r", amount=100, currency="NGN", email="a@b.co", callback_url="http://x", metadata={})
+            with mock.patch.object(PaystackProvider, "_call", return_value={"authorization_url": "u"}) as call:
+                provider.initialize(**args)
+                self.assertNotIn("subaccount", call.call_args.kwargs["json"])
+                SiteSetting.objects.create(key=PAYOUT_KEY, value={"subaccount": "ACCT_abc123"})
+                provider.initialize(**args)
+                sent = call.call_args.kwargs["json"]
+                self.assertEqual(sent["subaccount"], "ACCT_abc123")
+                self.assertEqual(sent["bearer"], "subaccount")

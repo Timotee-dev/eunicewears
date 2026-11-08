@@ -555,6 +555,16 @@
         toast("New order emails will go to " + saved.sending_to.join(", ") + ".");
       });
     }
+    const payout = $('[data-form="payout-account"]');
+    if (payout) {
+      if (!isAdmin) payout.querySelectorAll("input, button").forEach((el) => { el.disabled = true; });
+      api("/admin/payout-account/").then((a) => { payout.elements.subaccount.value = a.subaccount; }).catch(() => {});
+      bindForm(payout, async (data) => {
+        const saved = await api("/admin/payout-account/", { method: "PUT", body: { subaccount: data.subaccount || "" } });
+        payout.elements.subaccount.value = saved.subaccount;
+        toast(saved.subaccount ? "Payments will now go to that subaccount." : "Payments go to your main Paystack account.");
+      });
+    }
     const fees = $('[data-form="fees"]');
     if (fees) {
       if (!isAdmin) fees.querySelectorAll("input, button").forEach((el) => { el.disabled = true; });

@@ -176,6 +176,7 @@ BREVO_API_KEY = env("BREVO_API_KEY", default="")
 # --- Payments -------------------------------------------------------------
 PAYSTACK_PUBLIC_KEY = env("PAYSTACK_PUBLIC_KEY", default="")
 PAYSTACK_SECRET_KEY = env("PAYSTACK_SECRET_KEY", default="")
+PAYSTACK_SUBACCOUNT = env("PAYSTACK_SUBACCOUNT", default="")
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="paystack" if PAYSTACK_SECRET_KEY or not DEBUG else "sandbox")
 
 # --- Media (product photos). Local disk in development; Cloudinary at deployment.

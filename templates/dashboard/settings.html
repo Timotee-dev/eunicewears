@@ -12,6 +12,13 @@
     <div class="field"><label for="alert_emails">Send to <span class="muted">(separate with commas, up to 5)</span></label><input id="alert_emails" name="emails" type="text" inputmode="email" autocomplete="off" placeholder="Leave blank to use every admin account"><p class="hint" data-alert-to></p><p class="field-error" data-error-for="emails"></p></div>
     <button class="btn btn--small" type="submit" data-busy-label="Saving">Save</button>
   </form></section>
+<section data-admin-only><h2>Where the money goes</h2>
+  <p class="muted">Paste the Paystack subaccount code (starts with ACCT_) of the OPay account you created in Paystack under Settings &rarr; Subaccounts. Every payment is then paid out to it. Leave blank to use your main Paystack payout account.</p>
+  <form class="form editor__row" data-form="payout-account" novalidate>
+    <p class="form-error" role="alert" data-form-error hidden></p>
+    <div class="field"><label for="subaccount">Subaccount code</label><input id="subaccount" name="subaccount" type="text" autocomplete="off" placeholder="ACCT_xxxxxxxxxx"><p class="field-error" data-error-for="subaccount"></p></div>
+    <button class="btn btn--small" type="submit" data-busy-label="Saving">Save</button>
+  </form></section>
 <section><h2>Service charge</h2>
   <p class="muted">The service charge is added at checkout on the price of the goods (after any promo code), not on delivery. Set 0 to turn it off.</p>
   <form class="form editor__row" data-form="fees" novalidate>
