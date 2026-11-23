@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python manage.py migrate --no-input && python manage.py setup_store",
+  "regions": ["sfo1"],
+  "functions": {
+    "config/wsgi.py": { "maxDuration": 60 }
+  }
+}

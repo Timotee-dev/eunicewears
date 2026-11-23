@@ -1,0 +1,8 @@
+e2e
+*.md
+render.yaml
+build.sh
+db.sqlite3
+media
+.env
+.venv

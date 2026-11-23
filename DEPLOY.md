@@ -63,3 +63,17 @@ Then make one full test purchase with a Paystack test card, and cancel that orde
   someone checks out or the owner opens the dashboard.
 - Custom domain: Render > Settings > Custom Domains, then set `SITE_URL=https://yourdomain` and add the domain
   to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` (as `https://yourdomain`) in Environment.
+
+
+---
+
+# Deploying to Vercel instead of Render
+
+Vercel runs Django as a serverless function, so a few things differ from Render.
+
+1. Push the project to GitHub, then in Vercel: Add New > Project > import `Timotee-dev/eunicewears`. Leave the framework preset on Django. The build command comes from `vercel.json` (it runs the migrations and `setup_store`); Vercel runs `collectstatic` itself.
+2. Add the same environment variables as on Render: `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `CLOUDINARY_URL`, `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL`. Keep them enabled for Production and Preview and for the Build step, because the build runs the migrations.
+3. `DATABASE_URL` must be a PostgreSQL address reachable from the internet: use the *External* database URL from Render, or a Neon/Supabase database. SQLite does not work on Vercel.
+4. Vercel's own addresses are trusted automatically. For a custom domain, add it to `ALLOWED_HOSTS` and set `SITE_URL=https://yourdomain`.
+5. Update the Paystack webhook URL to `https://<your-vercel-domain>/api/payments/webhook/`.
+6. Product photos need Cloudinary (already required); Vercel's disk is read-only.

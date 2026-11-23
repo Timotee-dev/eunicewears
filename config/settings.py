@@ -17,7 +17,18 @@ RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
-SITE_URL = (env("SITE_URL", default="") or (f"https://{RENDER_HOST}" if RENDER_HOST else "http://localhost:8000")).rstrip("/")
+# Vercel tells the deployment its own hostnames; trust them too (production domain, branch and per-deploy URLs).
+ON_VERCEL = bool(env("VERCEL", default=""))
+VERCEL_HOSTS = [h for h in (env("VERCEL_PROJECT_PRODUCTION_URL", default=""), env("VERCEL_BRANCH_URL", default=""), env("VERCEL_URL", default="")) if h]
+for _host in VERCEL_HOSTS:
+    ALLOWED_HOSTS.append(_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+for _host in ALLOWED_HOSTS:  # a custom domain listed in ALLOWED_HOSTS is trusted for forms and logins as well
+    _origin = f"https://{_host.lstrip('.')}"
+    if _host and _host not in ("*", "localhost") and _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
+_default_site = (f"https://{RENDER_HOST}" if RENDER_HOST else f"https://{VERCEL_HOSTS[0]}" if VERCEL_HOSTS else "http://localhost:8000")
+SITE_URL = (env("SITE_URL", default="") or _default_site).rstrip("/")
 SITE_NAME = "Eunice Wears"
 DJANGO_ADMIN_PATH = env("DJANGO_ADMIN_PATH", default="backoffice/")
 # Unlimited stock: the owner restocks to order, so nothing ever "sells out" and no quantities are typed in.
@@ -80,7 +91,8 @@ TEMPLATES = [
 # SQLite locally, PostgreSQL in production via DATABASE_URL.
 if env("DATABASE_URL", default=""):
     DATABASES = {"default": env.db_url("DATABASE_URL")}
-    DATABASES["default"]["CONN_MAX_AGE"] = 60
+    # Serverless instances come and go, so do not hold database connections open between requests on Vercel.
+    DATABASES["default"]["CONN_MAX_AGE"] = 0 if ON_VERCEL else 60
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
