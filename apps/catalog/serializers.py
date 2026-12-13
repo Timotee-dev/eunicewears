@@ -33,6 +33,8 @@ class PublicVariantSerializer(serializers.ModelSerializer):
         fields = ["id", "fit", "size", "color", "color_hex", "price", "availability", "left"]
 
     def get_availability(self, v: ProductVariant) -> str:
+        if v.product.is_sold_out:
+            return "out"
         if settings.UNLIMITED_STOCK:
             return "in_stock"
         return "out" if v.stock == 0 else "low" if v.stock <= v.low_stock_threshold else "in_stock"
@@ -60,7 +62,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ["id", "name", "slug", "short_description", "category", "price", "discount_price", "current_price",
-                  "image", "in_stock", "colors", "is_new_arrival", "is_best_seller", "wholesale"]
+                  "image", "in_stock", "is_sold_out", "colors", "is_new_arrival", "is_best_seller", "wholesale"]
 
     def _variants(self, p: Product) -> list[ProductVariant]:
         return [v for v in p.variants.all() if v.is_active]  # prefetched
@@ -70,6 +72,8 @@ class ProductListSerializer(serializers.ModelSerializer):
         return ImageSerializer(images[0]).data if images else None
 
     def get_in_stock(self, p: Product) -> bool:
+        if p.is_sold_out:
+            return False
         variants = self._variants(p)
         return bool(variants) if settings.UNLIMITED_STOCK else any(v.stock > 0 for v in variants)
 

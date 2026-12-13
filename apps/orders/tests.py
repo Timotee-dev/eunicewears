@@ -318,3 +318,38 @@ class PayoutSubaccountTests(TestCase):
                 sent = call.call_args.kwargs["json"]
                 self.assertEqual(sent["subaccount"], "ACCT_abc123")
                 self.assertEqual(sent["bearer"], "subaccount")
+
+
+@override_settings(DEBUG=True, PAYMENT_PROVIDER="sandbox")
+class SoldOutTests(StoreTestCase):
+    def test_owner_marks_sold_out_and_back(self) -> None:
+        self.client.force_authenticate(make_user("owner-soldout@example.com", Role.ADMIN))
+        pid = self.product.pk
+        done = self.client.patch(f"/api/admin/products/{pid}/", {"is_sold_out": True}, format="json")
+        self.assertEqual((done.status_code, done.json()["is_sold_out"]), (200, True))
+        self.client.force_authenticate(None)
+
+        listed = self.client.get("/api/products/").json()["results"][0]
+        self.assertFalse(listed["in_stock"])  # shown, with the Sold out badge
+        detail = self.client.get(f"/api/products/{self.product.slug}/").json()
+        self.assertEqual(detail["variants"][0]["availability"], "out")
+        blocked = self.add()
+        self.assertEqual(blocked.status_code, 400)
+        self.assertIn("sold out", str(blocked.json()).lower())
+
+        self.client.force_authenticate(make_user("owner-soldout2@example.com", Role.ADMIN))
+        self.client.patch(f"/api/admin/products/{pid}/", {"is_sold_out": False}, format="json")
+        self.client.force_authenticate(None)
+        self.assertEqual(self.add().status_code, 201)
+
+    def test_item_already_in_cart_cannot_be_bought_once_sold_out(self) -> None:
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.add().status_code, 201)
+        Product.objects.filter(pk=self.product.pk).update(is_sold_out=True)
+        cart = self.client.get("/api/cart/").json()
+        self.assertEqual(cart["items"][0]["problem"], "Sold out")
+        self.assertEqual(self.checkout().status_code, 400)
+
+    def test_staff_cannot_mark_sold_out(self) -> None:
+        self.client.force_authenticate(make_user("staff-soldout@example.com", Role.STAFF))
+        self.assertEqual(self.client.patch(f"/api/admin/products/{self.product.pk}/", {"is_sold_out": True}, format="json").status_code, 403)

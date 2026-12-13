@@ -30,10 +30,12 @@ def cart_items(cart: Cart | None):
 
 def purchasable(variant: ProductVariant) -> bool:
     p = variant.product
-    return variant.is_active and p.is_published and p.archived_at is None
+    return variant.is_active and p.is_published and p.archived_at is None and not p.is_sold_out
 
 
 def _check_quantity(variant: ProductVariant, quantity: int) -> None:
+    if variant.product.is_sold_out:
+        raise ValidationError("This item is sold out.")
     if not purchasable(variant):
         raise ValidationError("This item is no longer available.")
     if quantity > MAX_PER_LINE:
@@ -122,7 +124,7 @@ def summarize(cart: Cart | None) -> dict:
             "quantity": item.quantity, "line_total": line_total, "retail_total": retail,
             "wholesale_units": line.wholesale_units if line else 0, "wholesale_hint": hint,
             "max_quantity": MAX_PER_LINE if settings.UNLIMITED_STOCK else min(v.stock, MAX_PER_LINE), "available": ok,
-            "problem": None if ok else ("No longer available" if not purchasable(v) or v.stock == 0 else f"Only {v.stock} left"),
+            "problem": None if ok else ("Sold out" if p.is_sold_out else "No longer available" if not purchasable(v) or v.stock == 0 else f"Only {v.stock} left"),
         })
     from apps.orders.fees import percent_label, service_bp
 

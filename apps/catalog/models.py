@@ -65,6 +65,7 @@ class Product(TimeStampedModel):
     is_featured = models.BooleanField(default=False)
     is_best_seller = models.BooleanField(default=False)
     is_new_arrival = models.BooleanField(default=False)
+    is_sold_out = models.BooleanField(default=False, help_text="Shown as sold out; nobody can add it to a cart")
     archived_at = models.DateTimeField(null=True, blank=True)  # soft delete; order history keeps working
 
     class Meta:

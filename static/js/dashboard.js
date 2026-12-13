@@ -140,8 +140,20 @@
         unlimited
           ? h("span", { class: p.variants.length ? "" : "stock-note--low" }, p.variants.length ? p.variants.length + (p.variants.length === 1 ? " size" : " sizes and colours") : "None yet")
           : h("span", { class: p.total_stock ? "" : "stock-note--low" }, p.total_stock ? String(p.total_stock) : "0 (sold out)"),
-        badge(p.is_published ? "approved" : "pending", p.is_published ? "Showing" : "Hidden"),
+        h("span", {}, badge(p.is_published ? "approved" : "pending", p.is_published ? "Showing" : "Hidden"), p.is_sold_out ? [" ", badge("cancelled", "Sold out")] : null),
         h("div", { class: "actions" },
+          isAdmin ? h("button", { class: "btn btn--small " + (p.is_sold_out ? "" : "btn--ghost"), type: "button", onclick: (e) => {
+            const button = e.currentTarget;
+            busy(button, async () => {
+              const saved = await api("/admin/products/" + p.id + "/", { method: "PATCH", body: { is_sold_out: !p.is_sold_out } });
+              p.is_sold_out = saved.is_sold_out;
+              toast(p.name + (p.is_sold_out ? " is now marked sold out." : " is back in stock."));
+              const cell = button.closest("tr").children[4];
+              cell.replaceChildren(badge(p.is_published ? "approved" : "pending", p.is_published ? "Showing" : "Hidden"), ...(p.is_sold_out ? [" ", badge("cancelled", "Sold out")] : []));
+              button.textContent = p.is_sold_out ? "Back in stock" : "Sold out";
+              button.classList.toggle("btn--ghost", !p.is_sold_out);
+            });
+          } }, p.is_sold_out ? "Back in stock" : "Sold out") : null,
           h("a", { class: "btn btn--ghost btn--small", href: "/dashboard/products/" + p.id + "/" }, "Edit"),
           isAdmin ? h("button", { class: "btn btn--danger btn--small", type: "button", onclick: (e) => {
             if (!window.confirm("Delete " + p.name + "? Its sizes, stock and photos are deleted too. This cannot be undone.")) return;
@@ -160,7 +172,7 @@
   if (page === "product") {
     const root = $("[data-product-id]"), form = $('[data-form="product"]');
     let id = root.dataset.productId;
-    const FLAGS = ["is_published", "is_new_arrival", "is_best_seller"];
+    const FLAGS = ["is_published", "is_sold_out", "is_new_arrival", "is_best_seller"];
 
     /* Shows the owner, in plain numbers, what the wholesale setting will charge. */
     function wholesaleHint() {
@@ -294,7 +306,7 @@
         name: data.name, category: Number(data.category), price: toKobo(data.price), discount_price: toKobo(data.discount_price),
         wholesale_pack: parseInt(data.wholesale_pack, 10) || null, wholesale_price: toKobo(data.wholesale_price),
         short_description: data.short_description, description: data.description, materials: data.materials,
-        care_instructions: data.care_instructions, is_published: data.is_published, is_new_arrival: data.is_new_arrival, is_best_seller: data.is_best_seller,
+        care_instructions: data.care_instructions, is_published: data.is_published, is_sold_out: data.is_sold_out, is_new_arrival: data.is_new_arrival, is_best_seller: data.is_best_seller,
       };
       if (id) { fill(await api("/admin/products/" + id + "/", { method: "PATCH", body })); toast("Product saved."); return; }
 

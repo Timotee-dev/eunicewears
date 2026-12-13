@@ -169,10 +169,10 @@
       }
       $("[data-price]").textContent = money(variant.price);
       const out = variant.availability === "out";
-      notify.hidden = !out;
+      notify.hidden = !out || product.is_sold_out;
       addButton.disabled = out;
       addButton.textContent = out ? "Sold out" : "Add to cart";
-      stockNote.textContent = out ? "This size and colour is sold out." : variant.left ? "Only " + variant.left + " left" : "In stock";
+      stockNote.textContent = out ? (product.is_sold_out ? "This item is sold out." : "This size and colour is sold out.") : variant.left ? "Only " + variant.left + " left" : "In stock";
       stockNote.className = "stock-note" + (variant.left || out ? " stock-note--low" : "");
     }
 

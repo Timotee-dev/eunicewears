@@ -45,7 +45,7 @@ class AdminProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = ["id", "name", "slug", "short_description", "description", "category", "category_name", "price",
                   "discount_price", "wholesale_pack", "wholesale_price", "materials", "care_instructions", "is_published", "is_featured", "is_best_seller",
-                  "is_new_arrival", "variants", "images", "total_stock", "created_at"]
+                  "is_new_arrival", "is_sold_out", "variants", "images", "total_stock", "created_at"]
         read_only_fields = ["slug"]
 
     def get_total_stock(self, p: Product) -> int:
